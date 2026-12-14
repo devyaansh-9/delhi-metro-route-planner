@@ -3,167 +3,265 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Delhi Metro Route Planner &amp; Intelligent Systems Lab</title>
+  <title>DMRC Transit Engine — Delhi Metro Route Planner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="/static/styles.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
 <body>
+  <!-- Compact Precision Topbar -->
   <header class="topbar">
-    <div class="brand">
-      <div class="brand-dot"></div>
-      <div>
-        <h1>Delhi Metro Route Planner</h1>
-        <p class="subtitle">GTFS Datalog Routing Engine &amp; From-Scratch Statistical Analytics</p>
+    <div class="topbar-left">
+      <div class="logo-mark" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2.2"/>
+          <path d="M7 15L12 7L17 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M9.5 12.5H14.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
       </div>
+      <span class="brand-name">Delhi Metro</span>
+      <span class="brand-divider">/</span>
+      <span class="brand-sub" id="network-meta">Loading GTFS…</span>
     </div>
-    <nav class="tabs" role="tablist">
-      <button class="tab-btn active" data-tab="planner">Route Planner &amp; Map</button>
-      <button class="tab-btn" data-tab="analytics">Statistical &amp; Preprocessing Lab</button>
-      <button class="tab-btn" data-tab="kb">Datalog KB &amp; GTFS</button>
-      <a class="docs-link" href="/docs" target="_blank" rel="noopener">API Docs &#8599;</a>
+
+    <nav class="segmented-nav" role="tablist">
+      <button class="nav-pill active" data-tab="planner" role="tab">Route Planner</button>
+      <button class="nav-pill" data-tab="analytics" role="tab">Statistics Lab</button>
+      <button class="nav-pill" data-tab="kb" role="tab">Datalog KB</button>
     </nav>
+
+    <div class="topbar-right">
+      <button id="theme-toggle" class="icon-btn" type="button" title="Toggle map theme">
+        <span id="theme-label">Dark Map</span>
+      </button>
+      <a class="api-link" href="/docs" target="_blank" rel="noopener">OpenAPI &#8599;</a>
+    </div>
   </header>
 
-  <main class="container">
-    <!-- ==================== TAB 1: ROUTE PLANNER ==================== -->
-    <section id="tab-planner" class="tab-panel active">
-      <div class="kpi-strip" id="network-kpis">
-        <div class="kpi-card"><span class="kpi-label">Metro Lines</span><strong id="kpi-lines">-</strong></div>
-        <div class="kpi-card"><span class="kpi-label">Stations</span><strong id="kpi-stops">-</strong></div>
-        <div class="kpi-card"><span class="kpi-label">Interchange Hubs</span><strong id="kpi-interchanges">-</strong></div>
-        <div class="kpi-card"><span class="kpi-label">GTFS Fare Rules</span><strong id="kpi-fares">-</strong></div>
-        <div class="kpi-card"><span class="kpi-label">&gt;24h Night Trips</span><strong id="kpi-night">-</strong></div>
-      </div>
+  <!-- ==================== VIEW 1: FULL-BLEED TRANSIT PLANNER ==================== -->
+  <section id="tab-planner" class="view-panel active">
+    <div class="transit-shell">
+      <!-- Left Precision Drawer -->
+      <aside class="drawer">
+        <div class="drawer-section">
+          <div class="route-inputs-box">
+            <div class="input-rail" aria-hidden="true">
+              <span class="rail-dot origin-dot"></span>
+              <span class="rail-line"></span>
+              <span class="rail-dot dest-dot"></span>
+            </div>
 
-      <div class="planner-grid">
-        <aside class="sidebar">
-          <div class="card">
-            <h2>Plan Journey</h2>
-            <div class="form-group">
-              <label for="origin-select">Origin Station</label>
-              <select id="origin-select"></select>
+            <div class="input-fields">
+              <div class="combo-wrap">
+                <label class="sr-only" for="origin-input">Origin Station</label>
+                <input id="origin-input" class="station-input" type="text" placeholder="Origin station…" autocomplete="off" />
+                <div id="origin-dropdown" class="combo-dropdown"></div>
+              </div>
+              <div class="input-sep"></div>
+              <div class="combo-wrap">
+                <label class="sr-only" for="dest-input">Destination Station</label>
+                <input id="dest-input" class="station-input" type="text" placeholder="Destination station…" autocomplete="off" />
+                <div id="dest-dropdown" class="combo-dropdown"></div>
+              </div>
             </div>
-            <div class="swap-row">
-              <button id="swap-btn" class="btn-ghost" type="button">&#8645; Swap Stations</button>
-            </div>
-            <div class="form-group">
-              <label for="dest-select">Destination Station</label>
-              <select id="dest-select"></select>
-            </div>
-            <div class="form-group">
-              <label for="avoid-select">Avoid Station (Optional)</label>
-              <select id="avoid-select">
-                <option value="">None</option>
-              </select>
-            </div>
-            <button id="plan-btn" class="btn-primary" type="button">Find Optimal Routes</button>
 
-            <div class="presets">
-              <span class="preset-label">Quick Presets:</span>
-              <button class="preset-chip" data-o="112" data-d="105" data-a="">Hauz Khas &rarr; Kashmere Gate</button>
-              <button class="preset-chip" data-o="201" data-d="210" data-a="108">Dwarka &rarr; Botanical Garden (Avoid Rajiv Chowk)</button>
-              <button class="preset-chip" data-o="301" data-d="703" data-a="">Rithala &rarr; IGI Airport T3</button>
-            </div>
+            <button id="swap-btn" class="swap-icon-btn" type="button" title="Swap origin and destination" aria-label="Swap stations">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M7 16V4M7 4L3 8M7 4l4 4M17 8v12m0 0l4-4m-4 4l-4-4"/>
+              </svg>
+            </button>
           </div>
 
-          <div class="card results-card">
-            <div class="results-header">
-              <h2>Datalog Query Results</h2>
-              <span class="badge-muted">Sorted by Fare &uarr; (Max 5)</span>
+          <div class="avoid-row">
+            <div class="combo-wrap flex-1">
+              <input id="avoid-input" class="avoid-input" type="text" placeholder="Avoid station (optional)…" autocomplete="off" />
+              <div id="avoid-dropdown" class="combo-dropdown"></div>
             </div>
-            <div class="subtabs">
-              <button class="subtab-btn active" data-cat="direct">Direct (<span id="cnt-direct">0</span>)</button>
-              <button class="subtab-btn" data-cat="transfer_1">1-Transfer (<span id="cnt-t1">0</span>)</button>
-              <button class="subtab-btn" data-cat="transfer_2">2-Transfer (<span id="cnt-t2">0</span>)</button>
-              <button class="subtab-btn" data-cat="avoid_stop_direct">Avoid (<span id="cnt-avoid">0</span>)</button>
-            </div>
-            <div id="route-results" class="route-list">
-              <p class="empty-state">Select origin &amp; destination and click <strong>Find Optimal Routes</strong>.</p>
-            </div>
+            <button id="clear-avoid-btn" class="clear-btn hidden" type="button" title="Clear avoided station">&times;</button>
+            <button id="plan-btn" class="btn-solid" type="button">Route</button>
           </div>
-        </aside>
 
-        <div class="map-wrap card">
-          <div class="map-toolbar">
-            <span>Interactive Delhi Metro Network (click any route card to highlight path)</span>
-            <button id="reset-map-btn" class="btn-ghost" type="button">Reset Highlight</button>
+          <div class="preset-strip">
+            <button class="chip" data-o="112" data-d="105" data-a="">Hauz Khas &rarr; Kashmere Gate</button>
+            <button class="chip" data-o="201" data-d="210" data-a="108">Dwarka &rarr; Botanical (No Rajiv Chowk)</button>
+            <button class="chip" data-o="301" data-d="703" data-a="">Rithala &rarr; Airport T3</button>
           </div>
-          <div id="metro-map"></div>
-          <div class="legend" id="line-legend"></div>
         </div>
-      </div>
-    </section>
 
-    <!-- ==================== TAB 2: ANALYTICS LAB (Q1) ==================== -->
-    <section id="tab-analytics" class="tab-panel">
-      <div class="card analytics-controls">
+        <!-- Category Filter Bar -->
+        <div class="cat-bar">
+          <button class="cat-tab active" data-cat="direct">Direct <span class="cat-count" id="cnt-direct">0</span></button>
+          <button class="cat-tab" data-cat="transfer_1">1 Transfer <span class="cat-count" id="cnt-t1">0</span></button>
+          <button class="cat-tab" data-cat="transfer_2">2 Transfers <span class="cat-count" id="cnt-t2">0</span></button>
+          <button class="cat-tab" data-cat="avoid_stop_direct">Avoid <span class="cat-count" id="cnt-avoid">0</span></button>
+        </div>
+
+        <!-- Scrollable Results + Journey Timeline -->
+        <div id="route-results" class="results-scroll">
+          <div class="empty-msg">Pick stations or click any station on the map to plan a route.</div>
+        </div>
+      </aside>
+
+      <!-- Full-Bleed Interactive Map Canvas -->
+      <div class="map-stage">
+        <div id="metro-map"></div>
+
+        <!-- Floating Active Journey HUD -->
+        <div id="route-hud" class="route-hud hidden">
+          <div class="hud-main">
+            <div class="hud-metric">
+              <span class="hud-label">Fare</span>
+              <strong id="hud-fare">&#8377;0</strong>
+            </div>
+            <div class="hud-sep"></div>
+            <div class="hud-metric">
+              <span class="hud-label">Est. Time</span>
+              <strong id="hud-time">0 min</strong>
+            </div>
+            <div class="hud-sep"></div>
+            <div class="hud-metric">
+              <span class="hud-label">Stops</span>
+              <strong id="hud-stops">0</strong>
+            </div>
+            <div class="hud-sep"></div>
+            <div class="hud-metric">
+              <span class="hud-label">Transfers</span>
+              <strong id="hud-transfers">0</strong>
+            </div>
+          </div>
+          <button id="reset-map-btn" class="hud-reset" type="button">Clear</button>
+        </div>
+
+        <!-- Floating Line Filter Bar -->
+        <div class="line-bar" id="line-legend"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 2: STATISTICAL & PREPROCESSING LAB ==================== -->
+  <section id="tab-analytics" class="view-panel">
+    <div class="page-wrap">
+      <div class="page-head">
         <div>
-          <h2>From-Scratch Statistical &amp; Preprocessing Lab</h2>
-          <p class="muted">Median imputation, IQR outlier capping, manual variance/covariance/correlation (zero NumPy/Pandas stat calls), and collinear feature selection.</p>
+          <h2>Statistical &amp; Preprocessing Lab</h2>
+          <p class="page-desc">Zero-library variance, covariance, and Pearson correlation computed from scratch, paired with median imputation, IQR outlier capping, and collinearity pruning.</p>
         </div>
-        <div class="control-row">
-          <label class="inline-field">
-            <span>Corr Threshold</span>
-            <input id="corr-threshold" type="number" min="0.5" max="0.99" step="0.05" value="0.90" />
+        <div class="toolbar-actions">
+          <label class="thresh-control">
+            <span>|r| cutoff</span>
+            <input id="corr-threshold" type="number" min="0.50" max="0.99" step="0.05" value="0.90" />
           </label>
-          <input id="csv-file" type="file" accept=".csv" />
-          <button id="run-demo-btn" class="btn-primary" type="button">Run Demo Dataset</button>
-          <button id="upload-csv-btn" class="btn-ghost" type="button">Analyze Uploaded CSV</button>
+          <label class="file-upload-btn">
+            <input id="csv-file" type="file" accept=".csv" />
+            <span id="csv-file-label">Upload CSV…</span>
+          </label>
+          <button id="run-demo-btn" class="btn-outline" type="button">Reset Demo</button>
         </div>
       </div>
 
-      <div class="analytics-grid">
-        <div class="card">
-          <h3>Task 1: Missing Values &amp; Median Imputation</h3>
-          <div class="table-wrap"><table id="missing-table"><thead><tr><th>Feature</th><th>Missing</th><th>%</th><th>Imputed Median</th></tr></thead><tbody></tbody></table></div>
-        </div>
+      <!-- Summary Metric Row -->
+      <div class="summary-row" id="analytics-kpis"></div>
 
-        <div class="card">
-          <h3>Task 2 &amp; 3: IQR Outlier Capping (<span id="outlier-col-name">yield</span>)</h3>
-          <div id="iqr-summary" class="iqr-boxes"></div>
-          <canvas id="outlier-chart" height="170"></canvas>
-        </div>
-
-        <div class="card">
-          <div class="results-header">
-            <h3>Task 3 &amp; 4: Feature Histogram &amp; Manual Stats</h3>
-            <select id="hist-feature-select"></select>
+      <div class="lab-grid">
+        <!-- Task 1 -->
+        <article class="panel">
+          <div class="panel-head">
+            <h3>Missing Value Imputation</h3>
+            <span class="tag-mono">Task 1 &middot; Median</span>
           </div>
-          <div id="feature-stat-pills" class="stat-pills"></div>
-          <canvas id="hist-chart" height="170"></canvas>
-        </div>
+          <div class="table-scroll">
+            <table class="data-table" id="missing-table">
+              <thead><tr><th>Feature</th><th>Missing</th><th>Share</th><th>Imputed Median</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </article>
 
-        <div class="card">
-          <h3>Task 5: Collinear Feature Selection (|r| &gt; <span id="thresh-label">0.90</span>)</h3>
-          <div id="dropped-features" class="dropped-box"></div>
-          <div id="corr-heatmap" class="heatmap-wrap"></div>
-        </div>
+        <!-- Task 2 & 3 -->
+        <article class="panel">
+          <div class="panel-head">
+            <h3>IQR Outlier Capping (<span id="outlier-col-name">yield</span>)</h3>
+            <span class="tag-mono">Task 2 &amp; 3</span>
+          </div>
+          <div id="boxplot-svg-wrap" class="boxplot-wrap"></div>
+          <div class="chart-box"><canvas id="outlier-chart"></canvas></div>
+        </article>
+
+        <!-- Task 3 & 4 -->
+        <article class="panel">
+          <div class="panel-head">
+            <h3>Feature Distribution &amp; Manual Stats</h3>
+            <select id="hist-feature-select" class="compact-select"></select>
+          </div>
+          <div id="feature-stat-pills" class="inline-metrics"></div>
+          <div class="chart-box"><canvas id="hist-chart"></canvas></div>
+        </article>
+
+        <!-- Task 5 -->
+        <article class="panel">
+          <div class="panel-head">
+            <h3>Correlation Matrix &amp; Pruning</h3>
+            <span class="tag-mono">|r| &gt; <span id="thresh-label">0.90</span></span>
+          </div>
+          <div id="dropped-features" class="prune-strip"></div>
+          <div id="corr-heatmap" class="table-scroll"></div>
+        </article>
       </div>
 
-      <div class="card">
-        <h3>Final Clean Dataframe Preview (First 15 Rows)</h3>
-        <div class="table-wrap"><table id="clean-preview-table"><thead></thead><tbody></tbody></table></div>
-      </div>
-    </section>
+      <article class="panel mt-16">
+        <div class="panel-head">
+          <h3>Cleaned Dataframe Preview</h3>
+          <span class="tag-mono">First 15 rows &middot; Post-pruning</span>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table" id="clean-preview-table">
+            <thead></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </article>
+    </div>
+  </section>
 
-    <!-- ==================== TAB 3: DATALOG KB ==================== -->
-    <section id="tab-kb" class="tab-panel">
-      <div class="kb-grid">
-        <div class="card">
-          <h2>Datalog Rule Definitions</h2>
-          <ul id="kb-rules" class="rule-list"></ul>
+  <!-- ==================== VIEW 3: DATALOG KNOWLEDGE BASE ==================== -->
+  <section id="tab-kb" class="view-panel">
+    <div class="page-wrap">
+      <div class="page-head">
+        <div>
+          <h2>Datalog Knowledge Base &amp; GTFS Relations</h2>
+          <p class="page-desc">Declarative inference rules evaluated over parsed GTFS transit facts (`RouteHasStop` and `TripFare`).</p>
         </div>
-        <div class="card">
-          <h2>Loaded Relational Facts</h2>
-          <div id="kb-counts" class="stat-pills"></div>
-          <h3>Sample <code>TripFare(route_id, origin_id, dest_id, fare)</code></h3>
-          <div class="table-wrap"><table id="kb-fares-table"><thead><tr><th>route_id</th><th>origin_id</th><th>dest_id</th><th>fare (&#8377;)</th></tr></thead><tbody></tbody></table></div>
-        </div>
+        <div id="kb-counts" class="inline-metrics"></div>
       </div>
-    </section>
-  </main>
+
+      <div class="lab-grid">
+        <article class="panel">
+          <div class="panel-head">
+            <h3>Inference Rules</h3>
+            <span class="tag-mono">4 predicates</span>
+          </div>
+          <div id="kb-rules" class="code-rules"></div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <h3>Sample <code>TripFare</code> Facts</h3>
+            <span class="tag-mono">GTFS Merged Fares</span>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table" id="kb-fares-table">
+              <thead><tr><th>route_id</th><th>origin_id</th><th>dest_id</th><th>fare (&#8377;)</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
 
   <script src="/static/app.js"></script>
 </body>
