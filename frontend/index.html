@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Delhi Metro Route Planner &amp; Intelligent Systems Lab</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-dot"></div>
+      <div>
+        <h1>Delhi Metro Route Planner</h1>
+        <p class="subtitle">GTFS Datalog Routing Engine &amp; From-Scratch Statistical Analytics</p>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="planner">Route Planner &amp; Map</button>
+      <button class="tab-btn" data-tab="analytics">Statistical &amp; Preprocessing Lab</button>
+      <button class="tab-btn" data-tab="kb">Datalog KB &amp; GTFS</button>
+      <a class="docs-link" href="/docs" target="_blank" rel="noopener">API Docs &#8599;</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- ==================== TAB 1: ROUTE PLANNER ==================== -->
+    <section id="tab-planner" class="tab-panel active">
+      <div class="kpi-strip" id="network-kpis">
+        <div class="kpi-card"><span class="kpi-label">Metro Lines</span><strong id="kpi-lines">-</strong></div>
+        <div class="kpi-card"><span class="kpi-label">Stations</span><strong id="kpi-stops">-</strong></div>
+        <div class="kpi-card"><span class="kpi-label">Interchange Hubs</span><strong id="kpi-interchanges">-</strong></div>
+        <div class="kpi-card"><span class="kpi-label">GTFS Fare Rules</span><strong id="kpi-fares">-</strong></div>
+        <div class="kpi-card"><span class="kpi-label">&gt;24h Night Trips</span><strong id="kpi-night">-</strong></div>
+      </div>
+
+      <div class="planner-grid">
+        <aside class="sidebar">
+          <div class="card">
+            <h2>Plan Journey</h2>
+            <div class="form-group">
+              <label for="origin-select">Origin Station</label>
+              <select id="origin-select"></select>
+            </div>
+            <div class="swap-row">
+              <button id="swap-btn" class="btn-ghost" type="button">&#8645; Swap Stations</button>
+            </div>
+            <div class="form-group">
+              <label for="dest-select">Destination Station</label>
+              <select id="dest-select"></select>
+            </div>
+            <div class="form-group">
+              <label for="avoid-select">Avoid Station (Optional)</label>
+              <select id="avoid-select">
+                <option value="">None</option>
+              </select>
+            </div>
+            <button id="plan-btn" class="btn-primary" type="button">Find Optimal Routes</button>
+
+            <div class="presets">
+              <span class="preset-label">Quick Presets:</span>
+              <button class="preset-chip" data-o="112" data-d="105" data-a="">Hauz Khas &rarr; Kashmere Gate</button>
+              <button class="preset-chip" data-o="201" data-d="210" data-a="108">Dwarka &rarr; Botanical Garden (Avoid Rajiv Chowk)</button>
+              <button class="preset-chip" data-o="301" data-d="703" data-a="">Rithala &rarr; IGI Airport T3</button>
+            </div>
+          </div>
+
+          <div class="card results-card">
+            <div class="results-header">
+              <h2>Datalog Query Results</h2>
+              <span class="badge-muted">Sorted by Fare &uarr; (Max 5)</span>
+            </div>
+            <div class="subtabs">
+              <button class="subtab-btn active" data-cat="direct">Direct (<span id="cnt-direct">0</span>)</button>
+              <button class="subtab-btn" data-cat="transfer_1">1-Transfer (<span id="cnt-t1">0</span>)</button>
+              <button class="subtab-btn" data-cat="transfer_2">2-Transfer (<span id="cnt-t2">0</span>)</button>
+              <button class="subtab-btn" data-cat="avoid_stop_direct">Avoid (<span id="cnt-avoid">0</span>)</button>
+            </div>
+            <div id="route-results" class="route-list">
+              <p class="empty-state">Select origin &amp; destination and click <strong>Find Optimal Routes</strong>.</p>
+            </div>
+          </div>
+        </aside>
+
+        <div class="map-wrap card">
+          <div class="map-toolbar">
+            <span>Interactive Delhi Metro Network (click any route card to highlight path)</span>
+            <button id="reset-map-btn" class="btn-ghost" type="button">Reset Highlight</button>
+          </div>
+          <div id="metro-map"></div>
+          <div class="legend" id="line-legend"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: ANALYTICS LAB (Q1) ==================== -->
+    <section id="tab-analytics" class="tab-panel">
+      <div class="card analytics-controls">
+        <div>
+          <h2>From-Scratch Statistical &amp; Preprocessing Lab</h2>
+          <p class="muted">Median imputation, IQR outlier capping, manual variance/covariance/correlation (zero NumPy/Pandas stat calls), and collinear feature selection.</p>
+        </div>
+        <div class="control-row">
+          <label class="inline-field">
+            <span>Corr Threshold</span>
+            <input id="corr-threshold" type="number" min="0.5" max="0.99" step="0.05" value="0.90" />
+          </label>
+          <input id="csv-file" type="file" accept=".csv" />
+          <button id="run-demo-btn" class="btn-primary" type="button">Run Demo Dataset</button>
+          <button id="upload-csv-btn" class="btn-ghost" type="button">Analyze Uploaded CSV</button>
+        </div>
+      </div>
+
+      <div class="analytics-grid">
+        <div class="card">
+          <h3>Task 1: Missing Values &amp; Median Imputation</h3>
+          <div class="table-wrap"><table id="missing-table"><thead><tr><th>Feature</th><th>Missing</th><th>%</th><th>Imputed Median</th></tr></thead><tbody></tbody></table></div>
+        </div>
+
+        <div class="card">
+          <h3>Task 2 &amp; 3: IQR Outlier Capping (<span id="outlier-col-name">yield</span>)</h3>
+          <div id="iqr-summary" class="iqr-boxes"></div>
+          <canvas id="outlier-chart" height="170"></canvas>
+        </div>
+
+        <div class="card">
+          <div class="results-header">
+            <h3>Task 3 &amp; 4: Feature Histogram &amp; Manual Stats</h3>
+            <select id="hist-feature-select"></select>
+          </div>
+          <div id="feature-stat-pills" class="stat-pills"></div>
+          <canvas id="hist-chart" height="170"></canvas>
+        </div>
+
+        <div class="card">
+          <h3>Task 5: Collinear Feature Selection (|r| &gt; <span id="thresh-label">0.90</span>)</h3>
+          <div id="dropped-features" class="dropped-box"></div>
+          <div id="corr-heatmap" class="heatmap-wrap"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Final Clean Dataframe Preview (First 15 Rows)</h3>
+        <div class="table-wrap"><table id="clean-preview-table"><thead></thead><tbody></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: DATALOG KB ==================== -->
+    <section id="tab-kb" class="tab-panel">
+      <div class="kb-grid">
+        <div class="card">
+          <h2>Datalog Rule Definitions</h2>
+          <ul id="kb-rules" class="rule-list"></ul>
+        </div>
+        <div class="card">
+          <h2>Loaded Relational Facts</h2>
+          <div id="kb-counts" class="stat-pills"></div>
+          <h3>Sample <code>TripFare(route_id, origin_id, dest_id, fare)</code></h3>
+          <div class="table-wrap"><table id="kb-fares-table"><thead><tr><th>route_id</th><th>origin_id</th><th>dest_id</th><th>fare (&#8377;)</th></tr></thead><tbody></tbody></table></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

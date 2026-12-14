@@ -1,0 +1,8 @@
+route_id,route_short_name,route_long_name,route_color
+1001,Yellow,Yellow Line (Samaypur Badli - HUDA City Centre),#FACC15
+1002,Blue,Blue Line (Dwarka Sec 21 - Noida Electronic City),#3B82F6
+1003,Red,Red Line (Rithala - Shaheed Sthal),#EF4444
+1004,Violet,Violet Line (Kashmere Gate - Raja Nahar Singh),#A855F7
+1005,Magenta,Magenta Line (Janakpuri West - Botanical Garden),#EC4899
+1006,Pink,Pink Line (Majlis Park - Shiv Vihar),#F472B6
+1007,Orange,Airport Express (New Delhi - Dwarka Sec 21),#F97316

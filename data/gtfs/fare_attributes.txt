@@ -1,0 +1,7 @@
+fare_id,price,currency_type
+FARE_10,10.0,INR
+FARE_20,20.0,INR
+FARE_30,30.0,INR
+FARE_40,40.0,INR
+FARE_50,50.0,INR
+FARE_60,60.0,INR

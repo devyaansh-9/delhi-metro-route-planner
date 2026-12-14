@@ -1,0 +1,52 @@
+stop_id,stop_name,stop_lat,stop_lon
+101,Samaypur Badli,28.7446,77.1383
+102,Jahangirpuri,28.7259,77.1627
+103,Azadpur,28.7069,77.1805
+104,Vishwavidyalaya,28.6952,77.2148
+105,Kashmere Gate,28.6675,77.2282
+106,Chandni Chowk,28.6579,77.2301
+107,New Delhi,28.6431,77.2214
+108,Rajiv Chowk,28.6328,77.2197
+109,Central Secretariat,28.6147,77.2119
+110,INA,28.5753,77.2094
+111,AIIMS,28.5689,77.2077
+112,Hauz Khas,28.5433,77.2067
+113,Qutab Minar,28.513,77.1865
+114,HUDA City Centre,28.4593,77.0724
+201,Dwarka Sector 21,28.5523,77.0583
+202,Janakpuri West,28.6295,77.0777
+203,Rajouri Garden,28.6491,77.122
+204,Kirti Nagar,28.6558,77.1506
+205,Karol Bagh,28.644,77.1887
+206,Barakhamba Road,28.6297,77.2242
+207,Mandi House,28.6258,77.2342
+208,Yamuna Bank,28.6233,77.2679
+209,Mayur Vihar-I,28.6043,77.2893
+210,Botanical Garden,28.5641,77.3342
+211,Noida Electronic City,28.6288,77.3728
+301,Rithala,28.7207,77.1072
+302,Netaji Subhash Place,28.6959,77.1526
+303,Inderlok,28.6736,77.1703
+304,Tis Hazari,28.6671,77.2165
+305,Welcome,28.6718,77.2776
+306,Dilshad Garden,28.6758,77.3214
+307,Shaheed Sthal,28.6706,77.4155
+401,ITO,28.6285,77.2408
+402,Janpath,28.6251,77.2194
+403,Lajpat Nagar,28.5707,77.2363
+404,Nehru Place,28.5515,77.2517
+405,Kalkaji Mandir,28.5501,77.2584
+406,Tughlakabad,28.5025,77.2994
+407,Raja Nahar Singh,28.3401,77.3161
+501,Terminal 1-IGI Airport,28.5653,77.1219
+502,Munirka,28.5579,77.174
+503,Okhla NSIC,28.5545,77.2649
+504,Kalindi Kunj,28.5446,77.3075
+601,Majlis Park,28.7244,77.1819
+602,Shakurpur,28.686,77.1404
+603,South Extension,28.5689,77.2206
+604,Anand Vihar,28.6469,77.316
+605,Shiv Vihar,28.7219,77.2904
+701,Shivaji Stadium,28.629,77.2119
+702,Dhaula Kuan,28.5918,77.1616
+703,IGI Airport (T3),28.5569,77.0867
